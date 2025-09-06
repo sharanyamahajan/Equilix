@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Emotion Detector - Project Equilibrium</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #ccd8f1;
+            background-image:
+                radial-gradient(circle 50px at 20% 20%, rgba(255, 255, 255, 0.3), transparent 70%),
+                radial-gradient(circle 40px at 80% 30%, rgba(255, 255, 255, 0.25), transparent 70%),
+                radial-gradient(circle 60px at 50% 80%, rgba(255, 255, 255, 0.2), transparent 70%);
+            background-repeat: no-repeat;
+            background-size: cover;
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        header {
+            background: rgba(255, 255, 255, 0.18) !important;
+            backdrop-filter: blur(14px) saturate(120%);
+            -webkit-backdrop-filter: blur(14px) saturate(120%);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.35) !important;
+            box-shadow: 0 8px 30px rgba(31, 38, 135, 0.08);
+        }
+
+        .nav-link {
+            transition: color 0.3s ease;
+        }
+
+        .nav-link.active {
+            color: #60A5FA;
+            font-weight: 500;
+        }
+
+        #app-container {
+            background: rgba(255, 255, 255, 0.16);
+            backdrop-filter: blur(12px) saturate(120%);
+            -webkit-backdrop-filter: blur(12px) saturate(120%);
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+        }
+
+        .breathing-circle {
+            background: radial-gradient(circle at center, #b0e0e6, #87ceeb, #4682b4);
+            animation: breathe 8s ease-in-out infinite;
+        }
+
+        @keyframes breathe {
+            0%, 100% {
+                transform: scale(0.6);
+                opacity: 0.7;
+            }
+            50% {
+                transform: scale(1.4);
+                opacity: 1;
+            }
+        }
+
+        .loader-dots div {
+            animation: bounce 1.4s infinite ease-in-out both;
+        }
+
+        .loader-dots .dot-1 {
+            animation-delay: -0.32s;
+        }
+
+        .loader-dots .dot-2 {
+            animation-delay: -0.16s;
+        }
+
+        @keyframes bounce {
+            0%, 80%, 100% {
+                transform: scale(0);
+            }
+            40% {
+                transform: scale(1.0);
+            }
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <header class="bg-white/80 backdrop-blur-md sticky top-0 z-50 border-b border-gray-200">
+        <nav class="container mx-auto px-6 py-4 flex justify-between items-center">
+            <a href="index.html" class="flex items-center space-x-2">
+                <span class="text-2xl">🪐</span>
+                <span class="text-xl font-bold text-gray-800">Equilix</span>
+            </a>
+            <div class="hidden md:flex space-x-8">
+                <a href="index.html#home" class="nav-link">Home</a>
+                <a href="index.html#dashboard" class="nav-link">Dashboard</a>
+                <a href="index.html#about" class="nav-link">About Us</a>
+                <a href="index.html#resources" class="nav-link">Resources</a>
+                <a href="motion.html" class="nav-link active">Emotion Detector</a>
+                <a href="ai-videocall.html" class="text-gray-700 hover:text-blue-600 mx-3">AI VideoCall</a>
+            </div>
+            <a href="https://whatsapp.com/channel/0029VbBaJPm9WtCA6IKA6a1u" target="_blank" class="hidden md:block bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-green-600 transition-all transform hover:scale-105">
+                Get Involved
+            </a>
+        </nav>
+    </header>
+
+    <main class="py-16 md:py-24 flex items-center justify-center">
+        <div id="app-container" class="w-full max-w-4xl mx-auto p-6 md:p-8 space-y-6">
+            <header class="text-center">
+                <h1 class="text-3xl font-bold text-slate-900">Emotion Detector</h1>
+                <p class="text-slate-600 mt-1">Your safe space to express and reflect.</p>
+            </header>
+
+            <div id="welcome-section" class="text-center p-6 bg-slate-100 rounded-lg">
+                <p id="welcome-message" class="mb-4">This application uses AI to understand your emotions.</p>
+                <button id="enable-webcam-btn" class="bg-blue-600 text-white font-semibold py-2 px-8 rounded-lg hover:bg-blue-700 transition-all duration-300 disabled:bg-slate-400 disabled:cursor-not-allowed flex items-center justify-center mx-auto" disabled>
+                    <span id="loader" class="flex items-center">
+                        <span class="loader-dots mr-3">
+                            <div class="dot-1 w-2 h-2 bg-white rounded-full inline-block"></div>
+                            <div class="dot-2 w-2 h-2 bg-white rounded-full inline-block"></div>
+                            <div class="dot-3 w-2 h-2 bg-white rounded-full inline-block"></div>
+                        </span>
+                        <span id="loading-text">Warming up AI...</span>
+                    </span>
+                    <span id="start-text" class="hidden">Start Session</span>
+                </button>
+            </div>
+
+            <div id="main-app" class="hidden grid md:grid-cols-2 gap-8">
+                <div class="space-y-4">
+                    <div class="relative w-full aspect-video rounded-lg overflow-hidden shadow-md bg-black">
+                        <video id="webcam" class="w-full h-full object-cover" autoplay playsinline muted></video>
+                    </div>
+                    <div class="flex items-center justify-between bg-slate-100 p-3 rounded-lg">
+                        <span class="font-medium">Detected Emotion: <span id="emotion-output" class="font-bold text-blue-600">...</span></span>
+                        <button id="toggle-webcam-btn" class="bg-red-500 text-white font-semibold py-2 px-4 rounded-lg hover:bg-red-600 text-sm">
+                            Stop Camera
+                        </button>
+                    </div>
+                </div>
+                <div class="space-y-6">
+                    <div class="bg-slate-100 p-4 rounded-lg">
+                        <h2 class="font-semibold mb-2 text-slate-700">AI Companion</h2>
+                        <div id="ai-response" class="min-h-[80px] p-3 bg-white rounded-md text-slate-700 leading-relaxed transition-colors">
+                            Hello! I'm here to listen. How are you feeling?
+                        </div>
+                    </div>
+                    <div>
+                        <label for="shorthand-input" class="font-semibold text-slate-700">Express with words:</label>
+                        <input type="text" id="shorthand-input" placeholder="Type shorthand (e.g., 'anx') and press Enter" class="w-full mt-2 p-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <h2 class="font-semibold mb-2 text-slate-700">Wellness Tools</h2>
+                        <button id="breathing-exercise-btn" class="w-full bg-teal-500 text-white font-semibold py-3 px-4 rounded-lg hover:bg-teal-600">
+                            Start Guided Breathing
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div id="breathing-overlay" class="hidden fixed inset-0 bg-black/70 flex flex-col items-center justify-center z-50 text-white">
+        <div class="breathing-circle w-40 h-40 rounded-full shadow-2xl"></div>
+        <p class="mt-6 text-lg">Inhale... Exhale...</p>
+        <button id="stopBreathing" class="mt-8 px-6 py-2 rounded-xl bg-white text-blue-800 hover:bg-slate-200">
+            Stop
+        </button>
+    </div>
+
+    <footer id="contact" class="bg-gray-800 text-white">
+        </footer>
+
+    <script>
+        const elements = {
+            welcomeSection: document.getElementById('welcome-section'),
+            mainApp: document.getElementById('main-app'),
+            enableWebcamBtn: document.getElementById('enable-webcam-btn'),
+            toggleWebcamBtn: document.getElementById('toggle-webcam-btn'),
+            welcomeMessage: document.getElementById('welcome-message'),
+            loadingText: document.getElementById('loading-text'),
+            loader: document.getElementById('loader'),
+            startText: document.getElementById('start-text'),
+            video: document.getElementById('webcam'),
+            emotionOutput: document.getElementById('emotion-output'),
+            aiResponse: document.getElementById('ai-response'),
+            shorthandInput: document.getElementById('shorthand-input'),
+            breathingBtn: document.getElementById('breathing-exercise-btn'),
+            breathingOverlay: document.getElementById('breathing-overlay'),
+            stopBreathing: document.getElementById('stopBreathing')
+        };
+
+        let webcamRunning = false;
+        let lastEmotion = "";
+        const emotionCooldown = 2000;
+        let lastEmotionTime = 0;
+        let detectionInterval;
+
+        const shorthandMap = {
+            'anx': 'anxious', 'str': 'stressed', 'calm': 'calm', 'hpy': 'happy',
+            'sad': 'sad', 'grt': 'grateful', 'frus': 'frustrated'
+        };
+
+        async function initializeFaceAPI() {
+            const MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.12/model/';
+            try {
+                elements.loadingText.textContent = "Loading AI models...";
+                await Promise.all([
+                    faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
+                    faceapi.nets.faceExpressionNet.loadFromUri(MODEL_URL)
+                ]);
+                console.log("FaceAPI models loaded successfully.");
+                elements.loader.classList.add('hidden');
+                elements.startText.classList.remove('hidden');
+                elements.enableWebcamBtn.disabled = false;
+            } catch (error) {
+                console.error("Failed to load FaceAPI models:", error);
+                elements.welcomeMessage.textContent = "Could not load the AI models. Please refresh the page.";
+                elements.welcomeMessage.classList.add("text-red-500", "font-semibold");
+                elements.enableWebcamBtn.classList.add('hidden');
+            }
+        }
+
+        function startWebcam() {
+            navigator.mediaDevices.getUserMedia({ video: {} })
+                .then(stream => {
+                    elements.video.srcObject = stream;
+                    webcamRunning = true;
+                    elements.welcomeSection.classList.add('hidden');
+                    elements.mainApp.classList.remove('hidden');
+                })
+                .catch(err => {
+                    console.error("Webcam access denied:", err);
+                    elements.welcomeMessage.textContent = "Webcam access denied. Please allow camera access and refresh.";
+                    elements.welcomeMessage.classList.add("text-red-500", "font-semibold");
+                });
+        }
+
+        function processEmotions(detections) {
+            if (!detections || !detections.expressions) return;
+            const currentTime = performance.now();
+            if (currentTime - lastEmotionTime < emotionCooldown) return;
+            const expressions = detections.expressions;
+            let detectedEmotion = "neutral";
+            let maxScore = 0;
+            for (const [emotion, score] of Object.entries(expressions)) {
+                if (score > maxScore) {
+                    maxScore = score;
+                    detectedEmotion = emotion;
+                }
+            }
+            detectedEmotion = detectedEmotion.charAt(0).toUpperCase() + detectedEmotion.slice(1);
+            if (detectedEmotion !== lastEmotion) {
+                lastEmotion = detectedEmotion;
+                lastEmotionTime = currentTime;
+                elements.emotionOutput.textContent = detectedEmotion;
+                fetchAIResponse(`I am feeling ${detectedEmotion.toLowerCase()}.`);
+            }
+        }
+
+        async function fetchAIResponse(prompt) {
+            // IMPORTANT: PASTE YOUR GOOGLE GEMINI API KEY HERE
+            const apiKey = "";
+            if (!apiKey) {
+                elements.aiResponse.textContent = "Your feelings are valid. (AI response requires an API key).";
+                return;
+            }
+            elements.aiResponse.textContent = "Thinking...";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash-latest:generateContent?key=${apiKey}`;
+            const fullPrompt = `You are a kind, empathetic AI wellness companion. Respond to the user's emotion in a short, supportive, and comforting way (1-2 sentences). Do not ask questions. User's emotion: "${prompt}"`;
+            try {
+                const payload = { contents: [{ parts: [{ text: fullPrompt }] }] };
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                if (!response.ok) throw new Error(`API Error: ${response.status}`);
+                const result = await response.json();
+                const text = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                elements.aiResponse.textContent = text || "I'm here for you, even if I'm at a loss for words.";
+            } catch (error) {
+                console.error("AI response error:", error);
+                elements.aiResponse.textContent = "Sorry, I'm having trouble connecting. Your feelings are valid.";
+            }
+        }
+
+        elements.enableWebcamBtn.addEventListener('click', startWebcam);
+        elements.video.addEventListener('play', () => {
+            detectionInterval = setInterval(async () => {
+                if (!webcamRunning) return;
+                const detections = await faceapi.detectSingleFace(elements.video, new faceapi.TinyFaceDetectorOptions()).withFaceExpressions();
+                if (detections) processEmotions(detections);
+            }, 500);
+        });
+        elements.toggleWebcamBtn.addEventListener('click', () => {
+            if (webcamRunning) {
+                const stream = elements.video.srcObject;
+                stream.getTracks().forEach(track => track.stop());
+                elements.video.srcObject = null;
+                webcamRunning = false;
+                clearInterval(detectionInterval);
+                elements.mainApp.classList.add('hidden');
+                elements.welcomeSection.classList.remove('hidden');
+            }
+        });
+        elements.shorthandInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                const fullText = shorthandMap[e.target.value.toLowerCase().trim()];
+                if (fullText) {
+                    fetchAIResponse(`I am feeling ${fullText}.`);
+                    e.target.value = '';
+                }
+            }
+        });
+
+        elements.breathingBtn.addEventListener('click', () => {
+            elements.breathingOverlay.classList.remove('hidden');
+        });
+        elements.stopBreathing.addEventListener('click', () => {
+            elements.breathingOverlay.classList.add('hidden');
+        });
+
+        initializeFaceAPI();
+    </script>
+</body>
+</html>

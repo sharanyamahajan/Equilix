@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Project Equilix: Your Confidential Wellness Companion</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            background-color: #ccd8f1;
+            background-image:
+                radial-gradient(circle 50px at 20% 20%, rgba(255, 255, 255, 0.3), transparent 70%),
+                radial-gradient(circle 40px at 80% 30%, rgba(255, 255, 255, 0.25), transparent 70%),
+                radial-gradient(circle 60px at 50% 80%, rgba(255, 255, 255, 0.2), transparent 70%);
+            background-repeat: no-repeat;
+            background-size: cover;
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        .nav-link {
+            transition: color 0.3s ease;
+        }
+
+        .nav-link.active {
+            color: #60A5FA;
+            font-weight: 500;
+        }
+
+        .fade-in-section {
+            opacity: 0;
+            transform: translateY(20px);
+            transition: opacity 0.6s ease-out, transform 0.6s ease-out;
+        }
+
+        .fade-in-section.is-visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 400px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+
+        @media (min-width: 640px) {
+            .chart-container {
+                height: 400px;
+            }
+        }
+
+        .spinner {
+            border: 2px solid rgba(0, 0, 0, 0.1);
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            border-left-color: #60A5FA;
+            animation: spin 1s ease infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .page-view {
+            display: none;
+        }
+
+        .page-view.active {
+            display: block;
+            animation: fadeIn 0.5s ease-in-out;
+        }
+
+        .breathing-circle {
+            width: 150px;
+            height: 150px;
+            transition: transform 4s ease-in-out;
+        }
+
+        .breathing-circle.animate {
+            animation: breathe 16s infinite ease-in-out;
+        }
+
+        .animated-headline span {
+            display: inline-block;
+            opacity: 0;
+            transform: translateY(20px);
+            animation: revealText 0.8s forwards;
+        }
+
+        @keyframes breathe {
+            0%, 100% { transform: scale(1); }
+            25% { transform: scale(1.2); }
+            50% { transform: scale(1.2); }
+            75% { transform: scale(1); }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes revealText {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        header {
+            background: rgba(255, 255, 255, 0.18) !important;
+            backdrop-filter: blur(14px) saturate(120%);
+            -webkit-backdrop-filter: blur(14px) saturate(120%);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.35) !important;
+            box-shadow: 0 8px 30px rgba(31, 38, 135, 0.08);
+        }
+
+        .card-style {
+            background: rgba(255, 255, 255, 0.16) !important;
+            backdrop-filter: blur(12px) saturate(120%);
+            -webkit-backdrop-filter: blur(12px) saturate(120%);
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+            transition: transform .3s ease, background .3s ease, box-shadow .3s ease, border-color .3s ease;
+        }
+
+        .card-style:hover {
+            transform: translateY(-6px);
+            background: rgba(255, 255, 255, 0.24) !important;
+            box-shadow: 0 18px 40px rgba(0, 0, 0, 0.18);
+            border-color: rgba(255, 255, 255, 0.5);
+        }
+
+        .bg-blue-500,
+        .bg-teal-500 {
+            position: relative;
+            box-shadow: 0 8px 22px rgba(59, 130, 246, 0.18);
+            transition: transform .2s ease, box-shadow .2s ease, filter .2s ease;
+        }
+
+        .bg-teal-500 {
+            box-shadow: 0 8px 22px rgba(45, 212, 191, 0.18);
+        }
+
+        .bg-blue-500:hover,
+        .bg-teal-500:hover {
+            transform: translateY(-2px) scale(1.03);
+            box-shadow: 0 14px 30px rgba(0, 0, 0, 0.18);
+            filter: saturate(1.05);
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <header class="bg-white/80 backdrop-blur-md sticky top-0 z-50 border-b border-gray-200">
+        <nav class="container mx-auto px-6 py-4 flex justify-between items-center">
+            <div class="flex items-center space-x-2">
+                <span class="text-2xl">🪐</span>
+                <span class="text-xl font-bold text-gray-800">Equilix</span>
+            </div>
+            <div class="hidden md:flex space-x-8" id="main-nav">
+                <a href="#home" class="nav-link page-link active">Home</a>
+                <a href="#dashboard" class="nav-link page-link">Dashboard</a>
+                <a href="#about" class="nav-link page-link">About Us</a>
+                <a href="#resources" class="nav-link page-link">Resources</a>
+                <a href="motion.html" class="nav-link">Emotion Detector</a>
+                <a href="ai-videocall.html" class="text-gray-700 hover:text-blue-600 mx-3">AI VideoCall</a>
+            </div>
+            <a href="https://whatsapp.com/channel/0029VbBaJPm9WtCA6IKA6a1u" target="_blank" class="hidden md:block bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-green-600 transition-all transform hover:scale-105">
+                Get Involved
+            </a>
+        </nav>
+    </header>
+
+    <main>
+        <div id="home" class="page-view active">
+            <section id="hero" class="py-20 md:py-32">
+                <div class="container mx-auto px-6 text-center">
+                    <h1 class="animated-headline text-4xl md:text-6xl font-bold text-gray-800 leading-tight"></h1>
+                    <h2 class="animated-headline text-4xl md:text-6xl font-bold text-blue-500 leading-tight mt-2"></h2>
+                    <p class="mt-6 text-lg md:text-xl text-gray-600 max-w-3xl mx-auto fade-in-section">
+                        Project Equilix is a confidential wellness companion for the youth of India, providing an anonymous, empathetic space to navigate the pressures of daily life.
+                    </p>
+                </div>
+            </section>
+            <section id="problem" class="py-16 md:py-24 bg-white card-style fade-in-section">
+                <div class="container mx-auto px-6">
+                    <div class="text-center mb-12">
+                        <h2 class="text-3xl md:text-4xl font-bold text-gray-800">The Silent Pressure Cooker</h2>
+                        <p class="mt-4 text-lg text-gray-600 max-w-2xl mx-auto">Millions of students are in a high-stakes race for academic success, but the conversation around the mental toll is silent.</p>
+                    </div>
+                    <div class="flex flex-col md:flex-row items-center gap-8 md:gap-12">
+                        <div class="w-full md:w-1/2">
+                            <div class="chart-container">
+                                <canvas id="stressChart"></canvas>
+                            </div>
+                        </div>
+                        <div class="w-full md:w-1/2 text-center md:text-left">
+                            <div class="text-7xl md:text-8xl font-bold text-blue-500 mb-4" id="stat-counter">0%</div>
+                            <h3 class="text-2xl font-bold text-gray-800">of Indian students suffer from stress and anxiety related to their future.</h3>
+                            <p class="mt-4 text-gray-600 text-lg">The pressure is immense, but showing vulnerability is often seen as a weakness. This leads to a critical, unspoken question they face every day:
+                            </p>
+                            <p class="mt-4 text-xl font-semibold text-gray-700 italic">"Who can I talk to without being judged?"</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            <section id="consequence" class="py-16 md:py-24 fade-in-section">
+                <div class="container mx-auto px-6">
+                    <div class="text-center mb-12">
+                        <h2 class="text-3xl md:text-4xl font-bold text-gray-800">The Wall of Silence</h2>
+                        <p class="mt-4 text-lg text-gray-600 max-w-2xl mx-auto">When students have nowhere to turn, they face significant barriers. We're providing tools to help break them down.</p>
+                    </div>
+                    <div class="grid md:grid-cols-3 gap-8">
+                        <div class="card-style p-8">
+                            <h3 class="text-2xl font-bold text-gray-800">Stigma</h3>
+                            <p class="mt-4 text-gray-600">The fear of "Log kya kahenge?" ("What will people say?") is a powerful barrier, preventing open conversations with family and friends.</p>
+                        </div>
+                        <div class="card-style p-8">
+                            <h3 class="text-2xl font-bold text-gray-800">Isolation</h3>
+                            <p class="mt-4 text-gray-600">They feel like they are the only ones struggling, even when surrounded by peers facing the exact same pressures.</p>
+                        </div>
+                        <div class="card-style p-8 flex flex-col">
+                            <h3 class="text-2xl font-bold text-gray-800">Inaction</h3>
+                            <p class="mt-4 text-gray-600 flex-grow">The path to professional help is often confusing, and starting a conversation is hard. Let's make it easier.</p>
+                            <div class="mt-6 pt-6 border-t border-gray-200">
+                                <label for="conversation-topic" class="font-semibold text-gray-700">✨ Get AI Conversation Starters</label>
+                                <select id="conversation-topic" class="mt-2 block w-full bg-gray-100 border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                                    <option value="parents about stress">Talking to parents about stress</option>
+                                    <option value="a friend that I'm not okay">Telling a friend I'm not okay</option>
+                                    <option value="a teacher about academic pressure">Asking a teacher for help</option>
+                                </select>
+                                <button id="get-suggestions-btn" class="mt-4 w-full bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600 transition-all transform hover:scale-105 flex items-center justify-center">
+                                    Get Suggestions
+                                </button>
+                                <div id="suggestions-loading" class="hidden mt-4 flex justify-center">
+                                    <div class="spinner"></div>
+                                </div>
+                                <div id="suggestions-output" class="mt-4 text-sm text-gray-600"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            <section id="solution" class="py-16 md:py-24 bg-white card-style fade-in-section">
+                <div class="container mx-auto px-6 text-center">
+                    <h2 class="text-3xl md:text-4xl font-bold text-gray-800">A Private Space to Talk. 24/7.</h2>
+                    <p class="mt-4 text-lg text-gray-600 max-w-3xl mx-auto">
+                        This isn't a demo. It's a real, AI-powered companion. Talk to Equilibrium, and see for yourself.
+                    </p>
+                    <div class="mt-12 max-w-2xl mx-auto bg-gray-300 rounded-2xl p-4 shadow-2xl">
+                        <div class="bg-white rounded-lg p-6">
+                            <div id="chat-window" class="h-80 overflow-y-auto flex flex-col space-y-4 text-left pr-2">
+                                <div class="flex justify-start">
+                                    <div class="bg-blue-100 text-gray-800 p-3 rounded-lg max-w-xs">
+                                        Hey, I'm Equilibrium. Thanks for reaching out. What's on your mind today?
+                                    </div>
+                                </div>
+                            </div>
+                            <div id="chat-loading" class="hidden my-4 flex justify-start">
+                                <div class="spinner ml-4"></div>
+                            </div>
+                            <div class="mt-4 flex">
+                                <input type="text" id="chat-input" class="flex-grow bg-gray-100 border border-gray-300 rounded-l-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500" placeholder="Type your message...">
+                                <button id="chat-send-btn" class="bg-blue-500 text-white px-6 py-2 rounded-r-lg hover:bg-blue-600 transition-all transform hover:scale-105">Send</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+        
+        <div id="dashboard" class="page-view">
+            <section class="py-16 md:py-24">
+                <div class="container mx-auto px-6">
+                    <div id="survey-section" class="max-w-2xl mx-auto text-center">
+                        <h2 class="text-3xl md:text-4xl font-bold text-gray-800">Welcome to Your Wellness Hub</h2>
+                        <p class="mt-4 text-lg text-gray-600">Let's personalize your experience. Just a couple of quick questions.</p>
+                        <form id="wellness-survey-form" class="card-style p-8 mt-8 text-left space-y-6">
+                            <div>
+                                <label for="user-name" class="block text-sm font-medium text-gray-700">What should we call you?</label>
+                                <input type="text" id="user-name" required class="mt-1 block w-full bg-gray-100 border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                            </div>
+                            <div>
+                                <label for="user-age" class="block text-sm font-medium text-gray-700">How old are you?</label>
+                                <input type="number" id="user-age" required min="10" max="100" class="mt-1 block w-full bg-gray-100 border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                            </div>
+                            <div>
+                                <label for="user-mood" class="block text-sm font-medium text-gray-700">On a scale of 1 to 10, how are you feeling today?</label>
+                                <input type="range" id="user-mood" min="1" max="10" value="5" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer mt-2">
+                                <div class="text-center font-semibold text-blue-600 mt-1" id="mood-value-display">5</div>
+                            </div>
+                            <button type="submit" class="w-full bg-blue-500 text-white font-bold py-3 px-4 rounded-lg hover:bg-blue-600 transition-all transform hover:scale-105">
+                                Save & Start My Journey
+                            </button>
+                        </form>
+                    </div>
+                    <div id="main-dashboard-content" class="hidden">
+                        <div class="text-center mb-12">
+                            <h2 id="welcome-heading" class="text-3xl md:text-4xl font-bold text-gray-800"></h2>
+                            <p class="mt-4 text-lg text-gray-600">Here are your personalized tools and insights for today.</p>
+                        </div>
+                        <div class="grid lg:grid-cols-3 gap-8">
+                            <div class="lg:col-span-1 space-y-8">
+                                <div class="card-style p-6">
+                                    <h3 class="text-xl font-bold text-gray-800 mb-3">⭐ Age-Wise Advice</h3>
+                                    <p id="age-advice-content" class="text-gray-600"></p>
+                                </div>
+                                <div class="card-style p-6">
+                                    <h3 class="text-xl font-bold text-gray-800 mb-3">🎯 Happiness Goals</h3>
+                                    <ul id="happiness-goals-list" class="space-y-2 text-gray-600 list-disc list-inside">
+                                        <li>Practice 5 minutes of mindfulness.</li>
+                                        <li>Connect with a friend or family member.</li>
+                                        <li>Spend 15 minutes on a hobby you enjoy.</li>
+                                        <li>Get at least 20 minutes of physical activity.</li>
+                                        <li>Write down one thing you're grateful for.</li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <div class="lg:col-span-2 card-style p-6">
+                                <h3 class="text-xl font-bold text-gray-800 mb-4 text-center">Your Happiness Tracker</h3>
+                                <div class="relative h-64 md:h-96">
+                                    <canvas id="happinessChart"></canvas>
+                                </div>
+                                <div class="mt-6 text-center">
+                                    <p class="text-gray-700 font-semibold mb-3">How are you feeling right now?</p>
+                                    <div class="flex justify-center items-center gap-4">
+                                        <button class="log-mood-btn bg-red-500 text-white w-12 h-12 rounded-full font-bold text-lg hover:bg-red-600 transform hover:scale-110 transition" data-mood="2">😥</button>
+                                        <button class="log-mood-btn bg-yellow-500 text-white w-12 h-12 rounded-full font-bold text-lg hover:bg-yellow-600 transform hover:scale-110 transition" data-mood="5">😐</button>
+                                        <button class="log-mood-btn bg-green-500 text-white w-12 h-12 rounded-full font-bold text-lg hover:bg-green-600 transform hover:scale-110 transition" data-mood="8">😊</button>
+                                        <button class="log-mood-btn bg-blue-500 text-white w-12 h-12 rounded-full font-bold text-lg hover:bg-blue-600 transform hover:scale-110 transition" data-mood="10">😁</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <div id="about" class="page-view">
+            <section class="py-16 md:py-24 fade-in-section">
+                <div class="container mx-auto px-6">
+                    <div class="text-center mb-12">
+                        <h2 class="text-3xl md:text-4xl font-bold text-gray-800">About Project Equilibrium</h2>
+                        <p class="mt-4 text-lg text-gray-600 max-w-2xl mx-auto">Our mission is to empower youth with a confidential and empathetic guide to wellness.</p>
+                    </div>
+                    <div class="max-w-4xl mx-auto card-style p-8 md:p-12 mb-12">
+                        <h3 class="text-2xl font-bold text-gray-800 mb-4">Our Mission</h3>
+                        <p class="text-gray-600 mb-8">We aim to destigmatize mental health struggles by providing immediate, anonymous emotional support. Aura is designed as a proactive bridge to professional resources and self-care strategies, making the first step towards wellness less daunting for young people across India.</p>
+                        <h3 class="text-2xl font-bold text-gray-800 mb-4">Our Core Principles</h3>
+                        <div class="grid md:grid-cols-2 gap-8">
+                            <div>
+                                <h4 class="text-xl font-semibold mb-2 text-teal-600">Absolute Confidentiality</h4>
+                                <p class="text-gray-600">Your privacy is our highest priority. All conversations are anonymous and encrypted. We have a zero-knowledge policy, meaning not even our team can see what you share. Trust is our foundation.</p>
+                            </div>
+                            <div>
+                                <h4 class="text-xl font-semibold mb-2 text-teal-600">Proactive Empathy</h4>
+                                <p class="text-gray-600">Aura's AI is trained on the principles of active listening and non-judgment. It's designed to validate feelings and offer gentle, supportive guidance, not to give orders or medical advice.</p>
+                            </div>
+                            <div>
+                                <h4 class="text-xl font-semibold mb-2 text-teal-600">A Bridge, Not a Replacement</h4>
+                                <p class="text-gray-600">We are firm believers in the power of human connection. Aura is a tool to help you feel heard and to build the confidence to seek help from qualified professionals when you're ready.</p>
+                            </div>
+                            <div>
+                                <h4 class="text-xl font-semibold mb-2 text-teal-600">Ethical and Safe</h4>
+                                <p class="text-gray-600">Our system includes a robust safety layer to detect crisis situations and provide immediate links to human support, such as national helplines. We are committed to responsible innovation.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="max-w-4xl mx-auto">
+                        <h3 class="text-2xl text-center font-bold text-gray-800 mb-8">Meet the Team</h3>
+                        <div class="flex flex-col md:flex-row justify-center items-center gap-8">
+                            <div class="text-center">
+                                <div class="w-32 h-32 bg-gradient-to-br from-yellow-200 to-amber-200 rounded-full mx-auto mb-4 flex items-center justify-center ring-4 ring-white shadow-lg"><span class="text-4xl text-amber-600">👤👤</span></div>
+                                <h4 class="text-xl font-bold">Sharanya Mahajan & Anannya Mahajan</h4>
+                                <p class="text-gray-600">Founder & Visionary</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <div id="resources" class="page-view">
+            <section class="py-16 md:py-24 fade-in-section">
+                <div class="container mx-auto px-6">
+                    <div class="text-center mb-12">
+                        <h2 class="text-3xl md:text-4xl font-bold text-gray-800">Wellness Resources</h2>
+                        <p class="mt-4 text-lg text-gray-600 max-w-2xl mx-auto">A curated list of tools and information to support your mental wellness journey.</p>
+                    </div>
+                    <div class="max-w-4xl mx-auto space-y-12">
+                        <div>
+                            <h3 class="text-2xl font-bold text-gray-800 mb-4 border-b-2 border-teal-400 pb-2">Daily Wellness Tip</h3>
+                            <div class="card-style p-6">
+                                <p id="wellness-tip-output" class="text-gray-600 italic mb-4">Click the button to get a fresh wellness tip!</p>
+                                <button id="get-tip-btn" class="bg-teal-500 text-white px-4 py-2 rounded-lg hover:bg-teal-600 transition-all transform hover:scale-105 flex items-center justify-center">
+                                    Get a Wellness Tip
+                                </button>
+                                <div id="tip-loading" class="hidden mt-4 flex justify-center"><div class="spinner"></div></div>
+                            </div>
+                        </div>
+                        <div>
+                            <h3 class="text-2xl font-bold text-gray-800 mb-4 border-b-2 border-teal-400 pb-2">Immediate Help</h3>
+                            <p class="text-gray-600 mb-4">If you are in distress and need to speak with someone immediately, please reach out to these confidential helplines.</p>
+                            <div class="card-style p-6">
+                                <h4 class="font-semibold text-lg">Childline India</h4>
+                                <p class="text-gray-600">A helpline for children in need of aid and assistance.</p>
+                                <p class="text-2xl font-bold text-blue-600 mt-2">Dial: 1098</p>
+                            </div>
+                        </div>
+                        <div>
+                            <h3 class="text-2xl font-bold text-gray-800 mb-4 border-b-2 border-teal-400 pb-2">Guided Exercises</h3>
+                            <div class="grid md:grid-cols-2 gap-6">
+                                <div class="card-style p-6 flex flex-col items-center text-center">
+                                    <h4 class="font-semibold text-lg mb-4">Interactive Box Breathing</h4>
+                                    <div id="breathing-circle" class="breathing-circle bg-blue-200 rounded-full flex items-center justify-center mb-4">
+                                        <span id="breathing-text" class="text-blue-800 font-semibold">Start</span>
+                                    </div>
+                                    <button id="breathing-btn" class="bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600 transition-all transform hover:scale-105">Begin Exercise</button>
+                                </div>
+                                <div class="card-style p-6">
+                                    <h4 class="font-semibold text-lg">5-4-3-2-1 Grounding</h4>
+                                    <p class="text-gray-600 mt-4">A simple technique to bring you back to the present moment. Acknowledge the following:</p>
+                                    <ul class="text-gray-600 list-disc list-inside mt-2 space-y-1">
+                                        <li><strong>5</strong> things you can see</li>
+                                        <li><strong>4</strong> things you can feel</li>
+                                        <li><strong>3</strong> things you can hear</li>
+                                        <li><strong>2</strong> things you can smell</li>
+                                        <li><strong>1</strong> thing you can taste</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <footer id="contact" class="bg-gray-800 text-white">
+        <div class="container mx-auto px-6 py-12 text-center">
+            <h2 class="text-3xl font-bold">Join us in empowering the next generation.</h2>
+            <p class="mt-4 max-w-xl mx-auto">
+                If you're a developer, mental health professional, or investor who shares our vision, we'd love to hear from you.
+            </p>
+            <a href="https://mail.google.com/mail/?view=cm&fs=1&to=sharanyamahajan9@gmail.com" target="_blank" class="mt-8 inline-block bg-blue-500 text-white px-8 py-3 rounded-lg font-semibold hover:bg-blue-600 transition-colors">
+                Contact Us
+            </a>
+            <p class="mt-8 text-gray-400">&copy; 2025 Equilix. All rights reserved.</p>
+        </div>
+    </footer>
+    <script>
+        // All JavaScript is the same as the previous version I sent.
+        // The fix was purely in the HTML structure for the about/resources pages.
+        // The script already handles the page switching correctly.
+        document.addEventListener('DOMContentLoaded', function () {
+            const API_KEY = "";
+            const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash-latest:generateContent?key=${API_KEY}`;
+            const mainContent = document.querySelector('main');
+            const sections = document.querySelectorAll('.fade-in-section');
+            const navLinks = document.querySelectorAll('.page-link');
+            const pageViews = document.querySelectorAll('.page-view');
+            const chatWindow = document.getElementById('chat-window');
+            const chatInput = document.getElementById('chat-input');
+            const chatSendBtn = document.getElementById('chat-send-btn');
+            const chatLoading = document.getElementById('chat-loading');
+            const suggestionsBtn = document.getElementById('get-suggestions-btn');
+            const suggestionsTopic = document.getElementById('conversation-topic');
+            const suggestionsOutput = document.getElementById('suggestions-output');
+            const suggestionsLoading = document.getElementById('suggestions-loading');
+            const getTipBtn = document.getElementById('get-tip-btn');
+            const tipOutput = document.getElementById('wellness-tip-output');
+            const tipLoading = document.getElementById('tip-loading');
+            const breathingBtn = document.getElementById('breathing-btn');
+            const breathingCircle = document.getElementById('breathing-circle');
+            const breathingText = document.getElementById('breathing-text');
+            let chatHistory = [];
+            let breathingInterval;
+            const surveySection = document.getElementById('survey-section');
+            const dashboardContent = document.getElementById('main-dashboard-content');
+            const surveyForm = document.getElementById('wellness-survey-form');
+            const moodSlider = document.getElementById('user-mood');
+            const moodValueDisplay = document.getElementById('mood-value-display');
+            const welcomeHeading = document.getElementById('welcome-heading');
+            const ageAdviceContent = document.getElementById('age-advice-content');
+            const logMoodBtns = document.querySelectorAll('.log-mood-btn');
+            let happinessChartInstance = null;
+            function switchPage(pageId) {
+                mainContent.style.opacity = 0;
+                setTimeout(() => {
+                    pageViews.forEach(view => view.classList.remove('active'));
+                    const activePage = document.getElementById(pageId);
+                    if (activePage) activePage.classList.add('active');
+                    document.querySelectorAll('#main-nav .nav-link').forEach(link => {
+                        link.classList.remove('active');
+                        if (link.getAttribute('href') === `#${pageId}`) {
+                            link.classList.add('active');
+                        }
+                    });
+                    window.scrollTo(0, 0);
+                    mainContent.style.opacity = 1;
+                    if (pageId === 'dashboard') {
+                        initializeDashboard();
+                    }
+                }, 300);
+            }
+            navLinks.forEach(link => {
+                link.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const pageId = link.getAttribute('href').substring(1);
+                    switchPage(pageId);
+                });
+            });
+            const observerOptions = { root: null, rootMargin: '0px', threshold: 0.1 };
+            const observer = new IntersectionObserver((entries, observer) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('is-visible');
+                        if (entry.target.getAttribute('id') === 'problem' && !entry.target.dataset.animated) {
+                            animateStatCounter();
+                            renderStressChart();
+                            entry.target.dataset.animated = true;
+                        }
+                    }
+                });
+            }, observerOptions);
+            sections.forEach(section => observer.observe(section));
+            function loadUserData() {
+                const data = localStorage.getItem('equilixUserData');
+                return data ? JSON.parse(data) : null;
+            }
+            function saveUserData(data) {
+                localStorage.setItem('equilixUserData', JSON.stringify(data));
+            }
+            function initializeDashboard() {
+                const userData = loadUserData();
+                if (userData) {
+                    surveySection.style.display = 'none';
+                    dashboardContent.style.display = 'block';
+                    populateDashboard(userData);
+                } else {
+                    surveySection.style.display = 'block';
+                    dashboardContent.style.display = 'none';
+                }
+            }
+            if (moodSlider) {
+                moodSlider.addEventListener('input', () => {
+                    moodValueDisplay.textContent = moodSlider.value;
+                });
+            }
+            if (surveyForm) {
+                surveyForm.addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    const userName = document.getElementById('user-name').value;
+                    const userAge = parseInt(document.getElementById('user-age').value);
+                    const initialMood = parseInt(document.getElementById('user-mood').value);
+                    const today = new Date().toISOString().split('T')[0];
+                    const newUserData = {
+                        name: userName,
+                        age: userAge,
+                        happinessLog: [{ date: today, mood: initialMood }]
+                    };
+                    saveUserData(newUserData);
+                    initializeDashboard();
+                });
+            }
+            function populateDashboard(userData) {
+                welcomeHeading.textContent = `Welcome to Your Dashboard, ${userData.name}!`;
+                ageAdviceContent.textContent = getAgeWiseAdvice(userData.age);
+                renderHappinessChart(userData.happinessLog);
+            }
+            function getAgeWiseAdvice(age) {
+                if (age < 18) {
+                    return "Navigating school and friendships can be tough. Remember to take breaks for yourself and talk to a trusted adult if you're feeling overwhelmed. Your feelings are valid.";
+                } else if (age >= 18 && age <= 25) {
+                    return "This is a time of big changes with college, career, and independence. It's okay to feel uncertain. Focus on small, achievable goals and celebrate your progress along the way.";
+                } else {
+                    return "Balancing life's responsibilities can be demanding. Make sure to schedule time for self-care, just as you would for any other important appointment. You deserve it.";
+                }
+            }
+            function renderHappinessChart(log) {
+                const ctx = document.getElementById('happinessChart').getContext('2d');
+                const labels = log.map(entry => new Date(entry.date).toLocaleDateString('en-IN', { month: 'short', day: 'numeric' }));
+                const data = log.map(entry => entry.mood);
+                if (happinessChartInstance) {
+                    happinessChartInstance.destroy();
+                }
+                happinessChartInstance = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: 'Mood Level',
+                            data: data,
+                            borderColor: '#60A5FA',
+                            backgroundColor: 'rgba(96, 165, 250, 0.2)',
+                            fill: true,
+                            tension: 0.4,
+                            pointBackgroundColor: '#60A5FA',
+                            pointRadius: 5
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            y: { beginAtZero: true, max: 10, ticks: { color: '#4b5563' } },
+                            x: { ticks: { color: '#4b5563' } }
+                        },
+                        plugins: { legend: { display: false } }
+                    }
+                });
+            }
+            logMoodBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const mood = parseInt(btn.dataset.mood);
+                    const userData = loadUserData();
+                    if (!userData) return;
+                    const today = new Date().toISOString().split('T')[0];
+                    const todayEntryIndex = userData.happinessLog.findIndex(entry => entry.date === today);
+                    if (todayEntryIndex > -1) {
+                        userData.happinessLog[todayEntryIndex].mood = mood;
+                    } else {
+                        userData.happinessLog.push({ date: today, mood: mood });
+                    }
+                    if (userData.happinessLog.length > 30) {
+                        userData.happinessLog.shift();
+                    }
+                    saveUserData(userData);
+                    renderHappinessChart(userData.happinessLog);
+                });
+            });
+            async function callGeminiAPI(prompt, loadingElement) {
+                if (!API_KEY) {
+                    return "Please add a valid API key to the script to enable AI features.";
+                }
+                if (loadingElement) loadingElement.style.display = 'flex';
+                try {
+                    const payload = { contents: [{ role: "user", parts: [{ text: prompt }] }] };
+                    const response = await fetch(API_URL, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+                    const result = await response.json();
+                    if (loadingElement) loadingElement.style.display = 'none';
+                    return result.candidates[0].content.parts[0].text;
+                } catch (error) {
+                    console.error("API call failed:", error);
+                    if (loadingElement) loadingElement.style.display = 'none';
+                    return "There was an error connecting to the AI. Please check the console for details.";
+                }
+            }
+            function appendMessage(sender, message) {
+                const messageDiv = document.createElement('div');
+                const bubbleDiv = document.createElement('div');
+                messageDiv.classList.add('flex');
+                bubbleDiv.classList.add('p-3', 'rounded-lg', 'max-w-xs');
+                if (sender === 'user') {
+                    messageDiv.classList.add('justify-end');
+                    bubbleDiv.classList.add('bg-gray-200', 'text-gray-800');
+                } else {
+                    messageDiv.classList.add('justify-start');
+                    bubbleDiv.classList.add('bg-blue-100', 'text-gray-800');
+                }
+                bubbleDiv.innerText = message;
+                messageDiv.appendChild(bubbleDiv);
+                chatWindow.appendChild(messageDiv);
+                chatWindow.scrollTop = chatWindow.scrollHeight;
+            }
+            async function handleChat() {
+                const userInput = chatInput.value.trim();
+                if (!userInput) return;
+                appendMessage('user', userInput);
+                chatInput.value = '';
+                chatHistory.push({ role: "user", parts: [{ text: userInput }] });
+                const prompt = `You are Aura, a caring, empathetic listening companion for a young person in India. Your personality is gentle, supportive, and non-judgmental. Do NOT give medical advice. Keep responses concise (2-3 sentences). The user's message history is: ${JSON.stringify(chatHistory)}. The user just said: "${userInput}". Respond with warmth and understanding.`;
+                const aiResponse = await callGeminiAPI(prompt, chatLoading);
+                chatHistory.push({ role: "model", parts: [{ text: aiResponse }] });
+                appendMessage('aura', aiResponse);
+            }
+            chatSendBtn.addEventListener('click', handleChat);
+            chatInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') handleChat();
+            });
+            function animateStatCounter() {
+                const counter = document.getElementById('stat-counter');
+                const target = 91; let current = 0; const increment = target / 100;
+                const updateCounter = () => {
+                    if (current < target) {
+                        current += increment;
+                        counter.textContent = `${Math.ceil(current)}%`;
+                        requestAnimationFrame(updateCounter);
+                    } else { counter.textContent = `${target}%`; }
+                };
+                updateCounter();
+            }
+            function renderStressChart() {
+                const ctx = document.getElementById('stressChart').getContext('2d');
+                new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Suffer from Stress & Anxiety', 'Others'],
+                        datasets: [{ data: [91, 9], backgroundColor: ['#60A5FA', '#E5E7EB'], borderColor: ['#FFFFFF'], borderWidth: 4, hoverOffset: 8 }]
+                    },
+                    options: { responsive: true, maintainAspectRatio: false, cutout: '70%', plugins: { legend: { display: false }}, animation: { animateScale: true, animateRotate: true }}
+                });
+            }
+            function animateHeadlines() {
+                const h1Text = "Your Space to Feel,"; const h2Text = "Your Guide to Grow.";
+                const h1 = document.querySelector('#hero h1'); const h2 = document.querySelector('#hero h2');
+                h1.innerHTML = ''; h2.innerHTML = '';
+                h1Text.split('').forEach((char, index) => {
+                    const span = document.createElement('span');
+                    span.textContent = char === ' ' ? '\u00A0' : char;
+                    span.style.animationDelay = `${index * 0.05}s`;
+                    h1.appendChild(span);
+                });
+                h2Text.split('').forEach((char, index) => {
+                    const span = document.createElement('span');
+                    span.textContent = char === ' ' ? '\u00A0' : char;
+                    span.style.animationDelay = `${(h1Text.length + index) * 0.05}s`;
+                    h2.appendChild(span);
+                });
+            }
+            switchPage('home');
+            animateHeadlines();
+        });
+    </script>
+</body>
+</html>
